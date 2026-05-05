@@ -1,13 +1,7 @@
 #!/bin/bash
-set -e
-
-echo "Waiting for PostgreSQL..."
-while ! nc -z $DB_HOST $DB_PORT; do
-  sleep 0.1
-done
 
 echo "Running migrations..."
-python manage.py migrate
+python manage.py migrate --noinput
 
 echo "Creating superuser if it doesn't exist..."
 python manage.py shell << END
@@ -21,4 +15,4 @@ else:
 END
 
 echo "Starting server..."
-python manage.py runserver 0.0.0.0:8000
+exec python manage.py runserver 0.0.0.0:8000
