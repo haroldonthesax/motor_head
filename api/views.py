@@ -1,3 +1,4 @@
+import numpy as np
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -188,6 +189,48 @@ class SimulationRunViewSet(viewsets.ModelViewSet):
                 {'detail': str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+    @action(detail=False, methods=['post'])
+    def torque_speed_curve(self, request):
+        motor_id = request.data.get('motor_id')
+        absorber_id = request.data.get('absorber_id')
+        n_points = int(request.data.get('n_points', 20))
+
+        motor = get_object_or_404(Motor, id=motor_id, owner=request.user)
+        absorber = get_object_or_404(AbsorberConfig, id=absorber_id, owner=request.user)
+
+        motor_params = {
+            'k_t': motor.k_t, 'k_e': motor.k_e, 'R': motor.R, 'L': motor.L,
+            'J_motor': motor.J_motor, 'V_max': motor.V_max, 'N': motor.N,
+            'eta_f': motor.eta_f, 'eta_b': motor.eta_b,
+            'tau_c': motor.tau_c, 'tau_s': motor.tau_s, 'omega_s': motor.omega_s,
+            'b_motor': motor.b_motor, 'R_th': motor.R_th, 'C_th': motor.C_th,
+            'T_amb': motor.T_amb, 'alpha_cu': motor.alpha_cu,
+        }
+        absorber_params = {
+            'J_rotor': absorber.J_rotor, 'Kp_abs': absorber.Kp_abs,
+            'Ki_abs': absorber.Ki_abs, 'tau_abs_max': absorber.tau_abs_max,
+        }
+
+        omega_max = (motor.V_max / motor.k_e) if motor.k_e > 0 else 200.0
+        omega_points = np.linspace(1.0, omega_max * 0.92, n_points)
+        tau_max_cmd = motor.k_t * motor.V_max / motor.R * 2.0
+
+        tau_achieved = []
+        for omega_cmd in omega_points:
+            results = simulate(
+                motor_params=motor_params,
+                absorber_params=absorber_params,
+                t_end=3.0, dt=0.005,
+                tau_dut_profile=lambda t: tau_max_cmd,
+                omega_cmd_profile=lambda t, o=omega_cmd: o,
+                T_start=motor.T_amb,
+            )
+            n = len(results['tau_dut'])
+            tau_ss = float(np.mean(results['tau_dut'][int(0.7 * n):]))
+            tau_achieved.append(max(tau_ss, 0.0))
+
+        return Response({'omega': omega_points.tolist(), 'tau': tau_achieved})
 
     @action(detail=True, methods=['post'])
     def share(self, request, pk=None):

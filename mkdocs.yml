@@ -1,0 +1,28 @@
+site_name: MotorHead User Manual
+site_description: Documentation for the MotorHead Dyno Simulator
+docs_dir: docs
+site_dir: static/docs
+
+theme:
+  name: material
+  palette:
+    primary: deep purple
+    accent: indigo
+  features:
+    - navigation.sections
+    - navigation.top
+    - toc.integrate
+
+use_directory_urls: false
+
+nav:
+  - Overview: index.md
+  - User Guide: user-guide.md
+  - How the Simulation Works: simulation-explained.md
+  - Reading the Plots:
+    - Torque & Speed: plots-torque-speed.md
+    - Efficiency & Temperature: plots-efficiency-temp.md
+    - Phase Current i_q: plots-current.md
+    - Torque–Speed Curve: plots-ts-curve.md
+  - Test Profiles:
+    - Multi-Segment Profiles: plots-segments.md

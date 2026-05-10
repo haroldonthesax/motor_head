@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,141 +7,274 @@
     <title>MotorHead - Dyno Simulator</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; background: #f5f5f5; }
-        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .container-fluid { max-width: 1400px; margin: 0 auto; }
-        .canvas-container { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 20px; margin-top: 20px; }
-        .control-panel { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 20px; margin-top: 20px; }
-        .card { border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; margin-bottom: 20px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+
+        .config-panel { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 12px 14px; margin-bottom: 10px; }
+        .panel-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #667eea; margin-bottom: 8px; }
+
+        .chart-card { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 12px 14px; }
+        .chart-card-title { font-size: 1.0rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #999; margin-bottom: 6px; display: flex; align-items: center; }
+        .chart-container { position: relative; height: 240px; }
+
+        .stat-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .stat-card { background: white; border-radius: 8px; padding: 6px 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); text-align: center; flex: 1; min-width: 80px; }
+        .stat-value { font-size: 1.05rem; font-weight: 700; color: #667eea; line-height: 1.2; }
+        .stat-label { font-size: 0.58rem; color: #bbb; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .sidebar { max-height: calc(100vh - 56px); overflow-y: auto; padding-bottom: 20px; }
+        .sidebar::-webkit-scrollbar { width: 3px; }
+        .sidebar::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+
         .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
         .btn-primary:hover { background: linear-gradient(135deg, #5568d3 0%, #6a3a8a 100%); }
-        #fabricCanvas { border: 1px solid #ddd; border-radius: 4px; cursor: grab; }
-        #fabricCanvas:active { cursor: grabbing; }
-        .chart-container { position: relative; height: 300px; margin-top: 20px; }
+
+        .no-results { display: flex; align-items: center; justify-content: center; min-height: 500px; color: #ccc; font-size: 1rem; background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .ts-placeholder { display: flex; align-items: center; justify-content: center; height: 210px; color: #ccc; font-size: 0.8rem; text-align: center; padding: 20px; }
+
+        .inset-box { position: absolute; bottom: 6px; right: 6px; width: 36%; height: 46%; background: rgba(255,255,255,0.94); border: 1px solid #e5e7eb; border-radius: 4px; padding: 3px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); pointer-events: none; }
+        .inset-label { font-size: 0.52rem; text-transform: uppercase; letter-spacing: 0.06em; color: #ccc; text-align: center; line-height: 1.4; }
+        .inset-chart-wrap { position: relative; height: calc(100% - 14px); }
+
+        /* ── Compact sidebar ── */
+        .sidebar { font-size: 0.74rem; }
+        .sidebar .config-panel { padding: 7px 9px; margin-bottom: 6px; }
+        .sidebar .panel-title { font-size: 0.65rem; margin-bottom: 5px; }
+        .sidebar .form-label { font-size: 0.7rem; margin-bottom: 1px; }
+        .sidebar .form-control, .sidebar .form-select,
+        .sidebar .form-control-sm, .sidebar .form-select-sm {
+            font-size: 0.7rem; padding: 2px 6px;
+            height: calc(1.3em + 0.4rem + 2px); min-height: unset;
+        }
+        .sidebar .input-group-sm > .form-control,
+        .sidebar .input-group-sm > .form-select { font-size: 0.7rem; padding: 2px 6px; }
+        .sidebar .mb-2 { margin-bottom: 0.25rem !important; }
+        .sidebar .mb-3 { margin-bottom: 0.35rem !important; }
+        .sidebar .mt-3 { margin-top:    0.4rem  !important; }
+        .sidebar .my-2 { margin-top: 0.25rem !important; margin-bottom: 0.25rem !important; }
+        .sidebar hr    { margin: 3px 0; }
+        .sidebar .btn-sm { padding: 2px 7px; font-size: 0.7rem; }
+        .sidebar .gap-1 { gap: 0.18rem !important; }
+        .sidebar .small, .sidebar small { font-size: 0.67rem; }
+        .plot-info-link { display: inline-flex; align-items: center; justify-content: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 1.5px solid #b0bac8; color: #b0bac8; font-size: 0.72rem; font-weight: 700; text-decoration: none; margin-left: 6px; vertical-align: middle; line-height: 1; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+        .plot-info-link:hover { background: #667eea; border-color: #667eea; color: #fff; }
+        #segmentTable { border-collapse: collapse; width: 100%; }
+        #segmentTable th { color: #aaa; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 3px 3px; font-size: 0.60rem; }
+        #segmentTable td { padding: 1px 2px; }
+        .seg-input { width: 100%; font-size: 0.65rem; padding: 1px 4px; border: 1px solid #e0e3e8; border-radius: 3px; background: #fafafa; color: #333; }
+        .seg-input:focus { outline: none; border-color: #667eea; background: #fff; }
+        .seg-del { background: none; border: none; color: #d0d5de; font-size: 0.9rem; padding: 0 3px; cursor: pointer; line-height: 1; }
+        .seg-del:hover { color: #ef4444; }
+        .tip { display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border-radius: 50%; background: #d1d5db; color: #555; font-size: 0.55rem; font-weight: 700; cursor: help; line-height: 1; vertical-align: middle; margin-left: 2px; }
+
+        @keyframes panel-flash {
+            0%   { box-shadow: 0 0 0 3px #667eea; }
+            100% { box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        }
+        .panel-highlight { animation: panel-flash 0.8s ease-out; }
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-dark">
-        <div class="container-fluid">
-            <span class="navbar-brand mb-0 h1">🔧 MotorHead Dyno Simulator</span>
-            <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+    <nav class="navbar navbar-dark py-2">
+        <div class="container-fluid px-3">
+            <span class="navbar-brand mb-0 h6 fw-bold">⚙ MotorHead Dyno Simulator</span>
+            <div class="d-flex gap-2">
+                <div class="dropdown">
+                    <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">Help</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/static/docs/index.html" target="_blank">User Manual</a></li>
+                        <li><a class="dropdown-item" href="/static/docs/user-guide.html" target="_blank">User Guide</a></li>
+                        <li><a class="dropdown-item" href="/static/docs/simulation-explained.html" target="_blank">How the Simulation Works</a></li>
+                    </ul>
+                </div>
+                <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+            </div>
         </div>
     </nav>
 
-    <div class="container-fluid mt-4">
-        <div class="row">
-            <!-- Left Panel: Motor & Absorber Config -->
-            <div class="col-md-3">
-                <div class="control-panel">
-                    <h5>Motor Setup</h5>
-                    <form id="motorForm">
-                        <div class="mb-3">
-                            <label class="form-label">Motor Name</label>
-                            <input type="text" class="form-control" id="motorName" placeholder="e.g., BLDC 100W">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Upload Datasheet</label>
-                            <input type="file" class="form-control" id="datasheetFile" accept=".pdf,.csv">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">k_t (N·m/A)</label>
-                            <input type="number" class="form-control" id="kt" step="0.001" value="0.1">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">k_e (V·s/rad)</label>
+    <div class="container-fluid mt-2 px-3">
+        <div class="row g-2">
+
+            <!-- Left sidebar: all config panels -->
+            <div class="col-md-3 sidebar">
+
+                <!-- Motor -->
+                <div class="config-panel" id="motorPanel">
+                    <div class="panel-title">Motor</div>
+                    <div class="mb-2">
+                        <select class="form-select form-select-sm" id="savedMotors" onchange="loadMotorFromLibrary()">
+                            <option value="">— load saved motor —</option>
+                        </select>
+                    </div>
+                    <hr class="my-2">
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1">k_t (N·m/A) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Torque constant — maps phase current to shaft torque. Higher k_t = more torque per amp drawn.">?</span></label>
+                        <input type="number" class="form-control form-control-sm" id="kt" step="0.001" value="0.1">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1">k_e <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Back-EMF constant — sets the no-load top speed. V·s/rad is SI; use the V/krpm selector if your datasheet lists it that way.">?</span></label>
+                        <div class="input-group input-group-sm">
                             <input type="number" class="form-control" id="ke" step="0.001" value="0.1">
+                            <select class="form-select" id="keUnit" style="max-width:100px;">
+                                <option value="SI">V·s/rad</option>
+                                <option value="krpm">V/krpm</option>
+                            </select>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">V_max (V)</label>
-                            <input type="number" class="form-control" id="vmax" step="0.1" value="24">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1">V_max (V) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="DC bus voltage. Sets the ceiling on back-EMF and therefore the motor's maximum speed.">?</span></label>
+                        <input type="number" class="form-control form-control-sm" id="vmax" step="0.1" value="24">
+                    </div>
+                    <div class="mb-2">
+                        <a class="text-muted small" data-bs-toggle="collapse" href="#motorAdvanced" role="button">▸ Advanced (R, L, inertia)</a>
+                    </div>
+                    <div class="collapse mb-2" id="motorAdvanced">
+                        <div class="mb-2">
+                            <label class="form-label form-label-sm mb-1">R — winding resistance (Ω) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Phase winding resistance. Drives I²R copper losses and winding heat rise.">?</span></label>
+                            <input type="number" class="form-control form-control-sm" id="motorR" step="0.001" value="0.5">
                         </div>
-                        <button type="button" class="btn btn-primary w-100" onclick="saveMotor()">Save Motor</button>
-                    </form>
+                        <div class="mb-2">
+                            <label class="form-label form-label-sm mb-1">L — inductance (H) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Phase inductance. Limits current rise rate and affects torque ripple at high speed.">?</span></label>
+                            <input type="number" class="form-control form-control-sm" id="motorL" step="0.0001" value="0.002">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label form-label-sm mb-1">J_motor — rotor inertia (kg·m²) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Rotor moment of inertia. Higher J means the motor accelerates more slowly in response to a torque step.">?</span></label>
+                            <input type="number" class="form-control form-control-sm" id="motorJ" step="0.0001" value="0.001">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm w-100" onclick="saveMotor()">Save Motor</button>
                 </div>
 
-                <div class="control-panel">
-                    <h5>Absorber Setup</h5>
-                    <form id="absorberForm">
-                        <div class="mb-3">
-                            <label class="form-label">Absorber Name</label>
-                            <input type="text" class="form-control" id="absorberName" placeholder="e.g., Dyno Load">
+                <!-- Absorber -->
+                <div class="config-panel" id="absorberPanel">
+                    <div class="panel-title">Absorber</div>
+                    <div class="mb-2">
+                        <select class="form-select form-select-sm" id="savedAbsorbers" onchange="loadAbsorberFromLibrary()">
+                            <option value="">— load saved absorber —</option>
+                        </select>
+                    </div>
+                    <hr class="my-2">
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1">J_rotor (kg·m²) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Absorber rotor inertia. Adds to the total system inertia that the DUT motor must accelerate.">?</span></label>
+                        <input type="number" class="form-control form-control-sm" id="jrotor" step="0.001" value="0.5">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1">τ_max (N·m) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Peak braking torque the absorber can apply. Acts as a saturation clamp on the load.">?</span></label>
+                        <input type="number" class="form-control form-control-sm" id="tauAbsMax" step="0.1" value="30">
+                    </div>
+                    <div class="mb-2">
+                        <a class="text-muted small" data-bs-toggle="collapse" href="#absorberAdvanced" role="button">▸ Advanced (PID gains)</a>
+                    </div>
+                    <div class="collapse mb-2" id="absorberAdvanced">
+                        <div class="mb-2">
+                            <label class="form-label form-label-sm mb-1">Kp <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Proportional gain of the absorber's PI speed controller. Higher = faster response, but can overshoot.">?</span></label>
+                            <input type="number" class="form-control form-control-sm" id="kpAbs" step="1" value="500">
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">J_rotor (kg·m²)</label>
-                            <input type="number" class="form-control" id="jrotor" step="0.001" value="0.5">
+                        <div class="mb-2">
+                            <label class="form-label form-label-sm mb-1">Ki <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Integral gain of the absorber's PI controller. Eliminates steady-state speed error; too high causes oscillation.">?</span></label>
+                            <input type="number" class="form-control form-control-sm" id="kiAbs" step="1" value="800">
                         </div>
-                        <button type="button" class="btn btn-primary w-100" onclick="saveAbsorber()">Save Absorber</button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Center: Fabric Canvas -->
-            <div class="col-md-6">
-                <div class="canvas-container">
-                    <h5>System Design</h5>
-                    <canvas id="fabricCanvas" width="500" height="400"></canvas>
-                    <p class="text-muted small mt-2">Drag motor and absorber onto canvas. Click to configure.</p>
-                </div>
-            </div>
-
-            <!-- Right Panel: Test Profile & Results -->
-            <div class="col-md-3">
-                <div class="control-panel">
-                    <h5>Test Profile</h5>
-                    <form id="testProfileForm">
-                        <div class="mb-3">
-                            <label class="form-label">Profile Name</label>
-                            <input type="text" class="form-control" id="profileName" placeholder="e.g., Step Torque Test">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Duration (s)</label>
-                            <input type="number" class="form-control" id="duration" step="0.1" value="10">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Torque Command (N·m)</label>
-                            <input type="number" class="form-control" id="tauCmd" step="0.1" value="3">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Speed Command (rad/s)</label>
-                            <input type="number" class="form-control" id="omegaCmd" step="0.1" value="5">
-                        </div>
-                        <button type="button" class="btn btn-success w-100" onclick="runSimulation()">Run Simulation</button>
-                    </form>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm w-100" onclick="saveAbsorber()">Save Absorber</button>
                 </div>
 
-                <div id="resultsPanel" class="control-panel" style="display:none;">
-                    <h5>Results</h5>
-                    <div id="resultsSummary"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Charts Row -->
-        <div class="row mt-4" id="chartsRow" style="display:none;">
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">Torque & Speed</div>
-                    <div class="card-body">
-                        <div class="chart-container"><canvas id="torqueSpeedChart"></canvas></div>
+                <!-- Test Profile -->
+                <div class="config-panel" id="testProfilePanel">
+                    <div class="panel-title">Test Profile</div>
+                    <div class="mb-2">
+                        <select class="form-select form-select-sm" id="savedTestProfiles" onchange="loadTestProfileFromLibrary()">
+                            <option value="">— load saved profile —</option>
+                        </select>
+                    </div>
+                    <hr class="my-2">
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1">Duration (s) <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Total simulation run time in seconds.">?</span></label>
+                        <input type="number" class="form-control form-control-sm" id="duration" step="0.1" value="10">
+                    </div>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label form-label-sm mb-0">Segments <span class="tip" data-bs-toggle="tooltip" data-bs-placement="right" title="Each row is a step: t = when it starts, τ = torque command (N·m), ω = speed command (rad/s). Rows are sorted by t on run.">?</span> <a class="plot-info-link" href="/static/docs/plots-segments.html" target="_blank" title="How to use segments" style="width:1.0rem;height:1.0rem;font-size:0.6rem;">ℹ</a></label>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0" onclick="addSegment()" style="font-size:0.65rem;padding:1px 6px;">+ Add</button>
+                        </div>
+                        <table id="segmentTable">
+                            <thead><tr>
+                                <th>t (s)</th><th>τ (N·m)</th><th>ω (r/s)</th><th></th>
+                            </tr></thead>
+                            <tbody id="segmentRows"></tbody>
+                        </table>
+                    </div>
+                    <div class="d-grid gap-1 mt-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="saveTestProfile()">Save Profile</button>
+                        <button type="button" class="btn btn-success btn-sm" onclick="runSimulation()">▶ Run Simulation</button>
+<button type="button" class="btn btn-outline-secondary btn-sm" id="exportBtn" style="display:none" onclick="exportCSV()">↓ Export CSV</button>
                     </div>
                 </div>
+
             </div>
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">Efficiency & Temperature</div>
-                    <div class="card-body">
-                        <div class="chart-container"><canvas id="efficiencyTempChart"></canvas></div>
+
+            <!-- Main: results + charts -->
+            <div class="col-md-9">
+
+                <!-- Stat strip (hidden until simulation runs) -->
+                <div class="stat-strip" id="resultsSummaryStrip" style="display:none">
+                    <div class="stat-card"><div class="stat-value" id="stat-speed">—</div><div class="stat-label">Max Speed (rad/s)</div></div>
+                    <div class="stat-card"><div class="stat-value" id="stat-torque">—</div><div class="stat-label">Max Torque (N·m)</div></div>
+                    <div class="stat-card"><div class="stat-value" id="stat-current">—</div><div class="stat-label">Max Current (A)</div></div>
+                    <div class="stat-card"><div class="stat-value" id="stat-eta">—</div><div class="stat-label">Avg Efficiency</div></div>
+                    <div class="stat-card"><div class="stat-value" id="stat-temp">—</div><div class="stat-label">Peak Temp (°C)</div></div>
+                </div>
+
+                <!-- Empty state -->
+                <div class="no-results" id="noResultsPlaceholder">
+                    Configure a motor and absorber, then click ▶ Run Simulation
+                </div>
+
+                <!-- 2×2 chart grid -->
+                <div class="row g-2" id="chartsGrid" style="display:none">
+                    <div class="col-6">
+                        <div class="chart-card">
+                            <div class="chart-card-title">Torque &amp; Speed <a class="plot-info-link" href="/static/docs/plots-torque-speed.html" target="_blank" title="How to read this chart">ℹ</a></div>
+                            <div class="chart-container">
+                                <canvas id="torqueSpeedChart"></canvas>
+                                <div class="inset-box"><div class="inset-label">take-off</div><div class="inset-chart-wrap"><canvas id="torqueSpeedInset"></canvas></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="chart-card">
+                            <div class="chart-card-title">Efficiency &amp; Temperature <a class="plot-info-link" href="/static/docs/plots-efficiency-temp.html" target="_blank" title="How to read this chart">ℹ</a></div>
+                            <div class="chart-container">
+                                <canvas id="efficiencyTempChart"></canvas>
+                                <div class="inset-box"><div class="inset-label">take-off</div><div class="inset-chart-wrap"><canvas id="efficiencyTempInset"></canvas></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="chart-card">
+                            <div class="chart-card-title">Phase Current i_q <a class="plot-info-link" href="/static/docs/plots-current.html" target="_blank" title="How to read this chart">ℹ</a></div>
+                            <div class="chart-container">
+                                <canvas id="currentChart"></canvas>
+                                <div class="inset-box"><div class="inset-label">take-off</div><div class="inset-chart-wrap"><canvas id="currentInset"></canvas></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="chart-card">
+                            <div class="chart-card-title">Torque–Speed Curve <a class="plot-info-link" href="/static/docs/plots-ts-curve.html" target="_blank" title="How to read this chart">ℹ</a></div>
+                            <div class="ts-placeholder" id="tsPlaceholder">Click <strong>&nbsp;Generate T-S Curve&nbsp;</strong> to plot the motor envelope</div>
+                            <div class="chart-container" id="tsCurveContainer" style="display:none">
+                                <canvas id="tsCurveChart"></canvas>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
 
-    <!-- Fabric.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
-    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-    <!-- App -->
     <script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>

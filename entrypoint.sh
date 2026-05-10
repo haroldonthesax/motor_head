@@ -14,5 +14,8 @@ else:
     print('Superuser already exists')
 END
 
+echo "Building documentation..."
+mkdocs build --quiet
+
 echo "Starting server..."
 exec python manage.py runserver 0.0.0.0:8000

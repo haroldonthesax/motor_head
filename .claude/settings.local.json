@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker-compose ps *)",
+      "Bash(venv/Scripts/python.exe -c \"import django; print\\(django.__version__\\)\")",
+      "Bash(docker --version)",
+      "Bash(docker info *)",
+      "Bash(docker-compose up *)",
+      "Bash(docker-compose logs *)",
+      "Bash(docker-compose exec *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000/)",
+      "Bash(curl -s http://localhost:8000/api/motors/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000/static/docs/index.html)",
+      "Bash(docker exec *)",
+      "PowerShell(curl -s -o $null -w \"%{http_code}\" http://localhost:8000/static/docs/user-guide/index.html)",
+      "PowerShell(\\(Invoke-WebRequest -Uri \"http://localhost:8000/static/docs/user-guide/index.html\" -UseBasicParsing\\).StatusCode)",
+      "PowerShell(docker exec motor_head-web-1 mkdocs build --quiet --config-file /app/mkdocs.yml)"
+    ]
+  }
+}
